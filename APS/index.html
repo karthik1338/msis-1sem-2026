@@ -1,0 +1,2023 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slides — Session 1: What NLP is, and your first tool</title>
+<style>
+/* Shared slide-deck stylesheet — MSIS NLP teaching workspace.
+   Full-bleed, one-concept-per-slide projection format. This is a SIBLING to
+   lesson.css, not a consumer of it — decks live in slides/, lessons in
+   lessons/, and the two documents have opposite goals (reading measure vs.
+   projector legibility), so this file duplicates the token blocks below
+   rather than @import-ing lesson.css and fighting its page rules.
+
+   KEEP THE TOKEN BLOCK BELOW IN SYNC WITH assets/lesson.css. Same names,
+   same values — only the layout below differs. */
+
+:root {
+  --ink: #111;
+  --ink-soft: #444;
+  --ink-faint: #6b6b6b;
+  --ink-strong: #4a3b36;
+  --math-ink: #46397a;
+  --rule: #d8d4cc;
+  --bg: #fffef9;
+  --surface: #ffffff;
+  --code-bg: #f4f2ec;
+
+  --accent: #7a2e2e;
+  --accent-soft: #f3e9e9;
+  --mark: #fff3b8;
+
+  --ok: #1f6f43;
+  --ok-bg: #e6f4ec;
+  --bad: #aa3333;
+  --bad-bg: #fbeaea;
+  --warn: #8a5a00;
+  --warn-bg: #fdf3dc;
+
+  --teacher: #2c4a7c;
+  --teacher-bg: #f5f8fd;
+  --teacher-border: #c3d0e6;
+
+  --serif: et-book, Palatino, "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  --mono: "SF Mono", "Menlo", "Consolas", "Liberation Mono", monospace;
+  /* Whichever maths font the reader's system has. The generic `math` keyword
+     is the fallback every current browser understands. */
+  --math: "Cambria Math", "STIX Two Math", "Latin Modern Math", "TeX Gyre Termes Math",
+          "Noto Sans Math", math;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ink: #e7e5e0;
+    --ink-soft: #b3afa8;
+    --ink-faint: #8b8880;
+    --ink-strong: #f0ddd7;
+    --math-ink: #b1a4dd;
+    --rule: #34373d;
+    --bg: #14161a;
+    --surface: #1b1e23;
+    --code-bg: #1d2026;
+
+    --accent: #e0958a;
+    --accent-soft: #2c1f1e;
+    --mark: #6a5312;
+
+    --ok: #5cb083;
+    --ok-bg: #16281e;
+    --bad: #e08585;
+    --bad-bg: #2c1b1b;
+    --warn: #d7a44b;
+    --warn-bg: #2a2416;
+
+    --teacher: #86a9dd;
+    --teacher-bg: #171d27;
+    --teacher-border: #30405a;
+  }
+}
+
+:root { color-scheme: light dark; }
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"]  { color-scheme: dark; }
+
+:root[data-theme="dark"] {
+  --ink: #e7e5e0;
+  --ink-soft: #b3afa8;
+  --ink-faint: #8b8880;
+  --ink-strong: #f0ddd7;
+  --math-ink: #b1a4dd;
+  --rule: #34373d;
+  --bg: #14161a;
+  --surface: #1b1e23;
+  --code-bg: #1d2026;
+  --accent: #e0958a;
+  --accent-soft: #2c1f1e;
+  --mark: #6a5312;
+  --ok: #5cb083;
+  --ok-bg: #16281e;
+  --bad: #e08585;
+  --bad-bg: #2c1b1b;
+  --warn: #d7a44b;
+  --warn-bg: #2a2416;
+  --teacher: #86a9dd;
+  --teacher-bg: #171d27;
+  --teacher-border: #30405a;
+}
+:root[data-theme="light"] {
+  --ink: #111;
+  --ink-soft: #444;
+  --ink-faint: #6b6b6b;
+  --ink-strong: #4a3b36;
+  --math-ink: #46397a;
+  --rule: #d8d4cc;
+  --bg: #fffef9;
+  --surface: #ffffff;
+  --code-bg: #f4f2ec;
+  --accent: #7a2e2e;
+  --accent-soft: #f3e9e9;
+  --mark: #fff3b8;
+  --ok: #1f6f43;
+  --ok-bg: #e6f4ec;
+  --bad: #aa3333;
+  --bad-bg: #fbeaea;
+  --warn: #8a5a00;
+  --warn-bg: #fdf3dc;
+  --teacher: #2c4a7c;
+  --teacher-bg: #f5f8fd;
+  --teacher-border: #c3d0e6;
+}
+
+/* ---- Reset / base ---- */
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--serif);
+  -webkit-font-smoothing: antialiased;
+}
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+mark { background: var(--mark); color: var(--ink); padding: 0 .15em; }
+strong { font-weight: 600; }
+
+/* Two levels of bold on a slide, both warmer than the body ink so the eye
+   finds them from the back of the room:
+
+     <strong>                ordinary emphasis, in --ink-strong. A shade off
+                             the body text, not a second colour competing
+                             with the accent.
+     <strong class="term">   the key term, at the moment the deck introduces
+                             it, in the full accent.
+
+   Mark a term only where it is introduced. A term already named on an
+   earlier slide is plain <strong>, or the accent stops meaning anything. */
+.slide strong { color: var(--ink-strong); }
+.slide .term { color: var(--accent); }
+
+/* Where the component already speaks in colour, both levels stand down and
+   inherit it — a warn statement is warn-coloured throughout, and the good
+   and bad columns of a split carry their own hue. Quiz feedback keeps its
+   own rule further down. */
+.slide--statement.warn strong,
+.split-col.bad strong,
+.split-col.good strong { color: inherit; }
+
+/* ---- Deck + slide scaffolding ----
+   scroll-snap does the actual navigation. slides.js only adds keyboard/click
+   convenience on top — the deck already works with JS disabled. */
+.deck {
+  height: 100vh;
+  height: 100dvh;
+  overflow-y: scroll;
+  scroll-snap-type: y mandatory;
+  scroll-behavior: smooth;
+}
+.slide {
+  height: 100vh;
+  height: 100dvh;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 4vh 6vw;
+  position: relative;
+  text-align: center;
+}
+.slide-inner { width: 100%; max-width: 62rem; }
+
+/* ---- Zoom and pan ----
+   Browser zoom is the wrong tool on this deck: the type is sized in vw and
+   clamp(), so Ctrl-+ reflows the slide rather than magnifying it, and the
+   overflow it produces cannot be panned because scroll-snap owns the vertical
+   axis and snaps to the next slide instead. slides.js therefore intercepts the
+   zoom keys and drives these two custom properties, magnifying the current
+   slide about its centre with a transform. Nothing reflows, the type stays
+   vector-crisp, and panning is a transform too, so it never touches the
+   scroll container.
+
+   .slide clips: a magnified slide must not spill over its neighbours or over
+   the fixed chrome. */
+.slide { overflow: hidden; }
+.slide-inner {
+  transform: translate(var(--pan-x, 0px), var(--pan-y, 0px)) scale(var(--zoom, 1));
+  transform-origin: 50% 50%;
+  transition: transform .12s ease-out;
+}
+/* Dragging must track the pointer exactly; a transition on transform would
+   make the slide lag behind the hand. */
+.deck.is-panning .slide-inner { transition: none; }
+.deck.is-zoomed { cursor: grab; }
+.deck.is-panning { cursor: grabbing; user-select: none; }
+
+/* The zoom readout, shown only while zoomed. Bottom left, opposite the slide
+   counter, so the two never collide. */
+.deck-zoom {
+  position: fixed;
+  bottom: 1rem;
+  left: 1.2rem;
+  font-family: var(--mono);
+  font-size: .72rem;
+  letter-spacing: .06em;
+  color: var(--ink-faint);
+  z-index: 60;
+  background: var(--bg);
+  padding: .2rem .5rem;
+  border-radius: 3px;
+  border: 1px solid var(--rule);
+  display: none;
+}
+.deck-zoom.show { display: block; }
+.deck-zoom .zoom-hint { color: var(--ink-faint); opacity: .8; }
+
+/* ---- Eyebrow / kicker, reused across shapes ---- */
+.slide-eyebrow {
+  font-family: var(--mono);
+  font-size: clamp(.7rem, 1vw, .85rem);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin: 0 0 1.2rem;
+}
+
+/* ---- Subordinate text, reused across shapes ----
+   The note under a code block, table or bullet list (.aside), and the qualifier
+   under a big statement (.slide--statement footer). Both say the thing the main
+   content needs in order to be read correctly — the callback, the caveat, the
+   pointer to the next session — so both are projected text and share one scale.
+   Sized here once for every shape: .aside used to be declared per shape, which
+   left the code and table slides with no rule at all and their notes at the
+   browser's 16px default. */
+.slide .aside,
+.slide--statement footer {
+  font-size: clamp(1.1rem, 2.1vw, 1.5rem);
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+.slide .aside {
+  margin-top: 2rem;
+}
+
+/* ---- Shape: title ---- */
+.slide--title h1 {
+  font-weight: 400;
+  font-size: clamp(2.4rem, 6vw, 4.6rem);
+  line-height: 1.12;
+  margin: 0 0 1.2rem;
+  letter-spacing: -.01em;
+  text-wrap: balance;
+}
+.slide--title .subtitle {
+  color: var(--ink-soft);
+  font-size: clamp(1.1rem, 2.2vw, 1.6rem);
+  text-wrap: balance;
+  margin: 0;
+}
+
+/* ---- Shape: bullets ---- */
+.slide--bullets h2,
+.slide--split h2,
+.slide--table h2,
+.slide--code h2,
+.slide--refs h2 {
+  font-weight: 400;
+  font-size: clamp(1.6rem, 3.4vw, 2.4rem);
+  margin: 0 0 2rem;
+  text-wrap: balance;
+}
+.slide--bullets ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  text-align: left;
+  display: inline-block;
+}
+.slide--bullets li {
+  font-size: clamp(1.25rem, 2.6vw, 1.9rem);
+  line-height: 1.5;
+  margin-bottom: .9rem;
+  /* In em, not rem: the indent has to grow with the bullet text, which itself
+     scales with the viewport. A fixed 1.6rem gap was narrower than one
+     character at projector size, so the marker crowded the first word. */
+  padding-left: 1.5em;
+  position: relative;
+}
+/* A round marker rather than an em dash. The dash is nearly a full em wide,
+   which is what left it sitting almost against the text, and it reads as
+   punctuation mid-sentence when a line wraps. This also matches the lessons,
+   which leave list markers at the browser's default disc. */
+.slide--bullets li::before {
+  content: "\2022";
+  position: absolute;
+  left: .1em;
+  color: var(--accent);
+  line-height: inherit;
+}
+/* ---- Shape: refs (closing reading list — always the deck's last slide) ---- */
+.ref-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  text-align: left;
+  display: inline-block;
+  max-width: 46rem;
+}
+.ref-list li {
+  margin-bottom: 1.6rem;
+  padding-bottom: 1.6rem;
+  border-bottom: 1px solid var(--rule);
+}
+.ref-list li:last-child {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: none;
+}
+/* The reading list is projected and then photographed off the screen, so all
+   three lines are sized to be read from the back of the room. The note is the
+   line that says which sections to actually read, which makes it the one that
+   matters most; it stays a step below the title, and the title moves up to keep
+   that order. */
+.ref-list .ref-title {
+  font-size: clamp(1.25rem, 2.4vw, 1.7rem);
+  margin: 0 0 .5rem;
+}
+.ref-list .ref-note {
+  font-size: clamp(1rem, 1.9vw, 1.35rem);
+  line-height: 1.45;
+  color: var(--ink-soft);
+  margin: 0 0 .7rem;
+}
+.ref-list .ref-link {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: clamp(.85rem, 1.4vw, 1.05rem);
+  color: var(--accent);
+  word-break: break-all;
+}
+
+/* The onward link, on the last slide of a deck. A deck is a standalone file
+   with no index above it, so this is the only way to reach the next session
+   without editing the URL. It is real markup rather than something the script
+   injects, for the same reason the deck-exit link is: the deck has to work
+   with JavaScript off. Sits inside the slide, not in the fixed chrome, so it
+   appears once, at the end, and never over a slide being presented. */
+.deck-onward {
+  display: inline-block;
+  margin-top: 2.6rem;
+  font-family: var(--mono);
+  font-size: clamp(.78rem, 1.3vw, .95rem);
+  letter-spacing: .04em;
+  color: var(--ink-soft);
+  text-decoration: none;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  padding: .55rem 1rem;
+}
+.deck-onward:hover,
+.deck-onward:focus-visible { color: var(--accent); border-color: var(--accent); }
+
+/* ---- Shape: statement (the big single-line slides) ---- */
+.slide--statement p {
+  font-size: clamp(1.8rem, 4.6vw, 3.4rem);
+  line-height: 1.28;
+  margin: 0;
+  text-wrap: balance;
+}
+.slide--statement .lede {
+  font-family: var(--mono);
+  font-size: clamp(.75rem, 1.1vw, .9rem);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  margin: 0 0 1.6rem;
+}
+/* Size, line-height and colour come from the shared subordinate-text rule near
+   the top of this file, alongside .aside. Only the mono face and the spacing
+   above it are particular to the statement shape. */
+.slide--statement footer {
+  margin-top: 1.8rem;
+  font-family: var(--mono);
+}
+.slide--statement.warn p { color: var(--warn); }
+.slide--statement q { quotes: none; }
+/* A second statement paragraph, set off from the first. Use this rather than an
+   inline margin, so the gap is the same on every deck that needs it. */
+.slide--statement p.spaced { margin-top: 1.4rem; }
+
+/* ---- Shape: code ---- */
+.slide pre {
+  background: var(--code-bg);
+  border-left: 3px solid var(--accent);
+  border-radius: 4px;
+  padding: 1.6rem 2rem;
+  text-align: left;
+  font-size: clamp(1rem, 2.1vw, 1.5rem);
+  line-height: 1.55;
+  overflow-x: auto;
+  margin: 0;
+}
+.slide code { font-family: var(--mono); }
+.slide pre code { background: none; padding: 0; }
+
+/* ---- Mathematics ----
+   Same contract as lessons: maths is authored as LaTeX in <m> and rendered to
+   MathML by tools/mathify.py, which writes the result into the deck. Nothing
+   is fetched when the deck is shown — no library, no webfont, no CDN, which
+   matters more here than in a lesson, because a deck is opened in front of a
+   room on whatever network the room has.
+
+       python3 tools/mathify.py slides/0029-self-attention.html
+
+   `code` is for programs, filenames and literals; maths is for mathematical
+   objects, including single variables in running prose. Figure labels stay
+   <text> inside the SVG.
+
+   THE RUNTIME GROUP BELOW IS DUPLICATED FROM assets/lesson.css — trimmed from
+   Temml's stylesheet (MIT), plus that file's own Chromium and WebKit
+   corrections. It is copied for the same reason the token block above is:
+   a deck must stand alone. If you fix a rendering bug in one file, fix it in
+   the other. Only the sizing group at the end differs, because a lesson is
+   read at arm's length and a deck from the back of a room.
+
+   Colour is set on the slide, not here: the rules below are shared with
+   lesson.css rule for rule, and MathML paints in currentColor, so a `math`
+   element with no colour of its own follows whatever it sits in. The deck
+   gives it one further down, under sizing. */
+
+math {
+  font-family: var(--math);
+  font-style: normal;
+  font-weight: normal;
+  line-height: normal;
+  font-size-adjust: none;
+  text-indent: 0;
+  text-transform: none;
+  letter-spacing: normal;
+  word-wrap: normal;
+  direction: ltr;
+  /* Stop Firefox dropping the dot on i and j. */
+  font-feature-settings: "dtls" off;
+}
+math * { border-color: currentColor; }
+/* Firefox and Safari need this; Chromium honours the inline display:block math. */
+math.tml-display { display: block; width: 100%; }
+/* Cramped superscripts in WebKit. */
+mfrac > :nth-child(2), msqrt, mover > :first-child { math-shift: compact; }
+
+@supports (-moz-appearance: none) {
+  .tml-vec { transform: scale(0.75); }
+}
+@supports (not (-moz-appearance: none)) {
+  /* Italic correction on superscripts. */
+  .tml-sml-pad { padding-left: 0.05em; }
+  .tml-med-pad { padding-left: 0.10em; }
+  .tml-lrg-pad { padding-left: 0.15em; }
+}
+@supports (-webkit-backdrop-filter: blur(1px)) {
+  /* WebKit vertical and italic correction on accents. */
+  .wbk-acc { transform: translate(0em, 0.431em); }
+  .wbk-sml { transform: translate(0.07em, 0); }
+  .wbk-sml-acc { transform: translate(0.07em, 0.431em); }
+  .wbk-sml-vec { transform: scale(0.75) translate(0.07em, 0); }
+  .wbk-med { transform: translate(0.14em, 0); }
+  .wbk-med-acc { transform: translate(0.14em, 0.431em); }
+  .wbk-med-vec { transform: scale(0.75) translate(0.14em, 0); }
+  .wbk-lrg { transform: translate(0.21em, 0); }
+  .wbk-lrg-acc { transform: translate(0.21em, 0.431em); }
+  .wbk-lrg-vec { transform: scale(0.75) translate(0.21em, 0); }
+}
+@supports (not (-webkit-backdrop-filter: blur(1px))) and (not (-moz-appearance: none)) {
+  /* Chromium reserves the radical glyph's full advance and then draws the
+     overbar to fit the content, leaving <msqrt> a box 0.42em wider than its
+     ink. Scale-invariant, so it corrects in em. See lesson.css for the
+     measurement; recheck it if --math changes. */
+  msqrt { margin-right: -0.4em; }
+
+  /* Italic correction on accents, Chromium. */
+  .chr-sml { transform: translate(0.07em, 0); }
+  .chr-sml-vec { transform: scale(0.75) translate(0.07em, 0); }
+  .chr-med { transform: translate(0.14em, 0); }
+  .chr-med-vec { transform: scale(0.75) translate(0.14em, 0); }
+  .chr-lrg { transform: translate(0.21em, 0); }
+  .chr-lrg-vec { transform: scale(0.75) translate(0.21em, 0); }
+}
+
+/* Aligned arrays. Cell justification is set by class in Firefox and WebKit;
+   Chromium needs the -webkit- values. */
+.tml-right { text-align: right; }
+.tml-left { text-align: left; }
+@supports (not (-webkit-backdrop-filter: blur(1px))) and (not (-moz-appearance: none)) {
+  .tml-right { text-align: -webkit-right; }
+  .tml-left { text-align: -webkit-left; }
+}
+mtable.tml-jot mtd { padding-top: 0.7ex; padding-bottom: 0.7ex; }
+mtable.tml-small mtd { padding-top: 0.35ex; padding-bottom: 0.35ex; }
+@-moz-document url-prefix() {
+  mtd, mtable.tml-small mtd { padding-top: 0; padding-bottom: 0; }
+  mtable.tml-jot mtd { padding-top: 0.2ex; padding-bottom: 0; }
+}
+
+/* ---- Sizing: this is the part that differs from lesson.css ----
+   A variable in a bullet inherits that bullet's clamp, so inline maths is
+   corrected relatively, exactly as in a lesson — a symbol in prose must not
+   open the leading. */
+.slide p math, .slide li math, .slide td math, .slide th math,
+.slide .q-text math, .slide .subtitle math, .slide .aside math {
+  font-size: 1.06em;
+}
+
+/* Maths gets its own ink on a slide — one colour for every mathematical
+   object, so a variable named in a bullet and the same variable inside the
+   display equation two slides later read as the same voice. The hue is cool
+   and deliberately outside the rest of the palette: the accent is a term,
+   --ok and --bad are verdicts, --warn is a caution, and an equation is none
+   of those. The equation number stays --ink-faint — it is SLP3's citation,
+   not part of the maths. */
+.slide math { color: var(--math-ink); }
+.slide--statement.warn math,
+.split-col.bad math,
+.split-col.good math,
+.slide .q-fb math { color: inherit; }
+
+/* Display equations. Centred rather than left-aligned, and with no reading
+   measure: 55ch is right for a paragraph and wrong for a projector. The
+   equation number is SLP3's, printed as text — a citation into the book, not
+   a counter of ours — so it must not renumber itself when a deck quotes
+   equations out of order. */
+.slide .meq {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 1.4rem;
+  margin: 1.8rem 0 0;
+  overflow-x: auto;
+  font-size: clamp(1.3rem, 3.2vw, 2.4rem);
+}
+.slide .meq > math { flex: 0 1 auto; }
+/* An equation is not prose, so it is not held to the 62rem reading measure the
+   slide's inner column gives text: a wide one — the chain rule written out, say
+   — would then scroll sideways on a projector, where sideways scrolling is not
+   available to a room. A .meq that is a direct child of the inner column may
+   use the full width the slide's 6vw padding leaves, and centres itself within
+   the narrower column, so short equations look unchanged and only an equation
+   wider than the screen still scrolls. Scoped to the direct child so a .meq
+   inside a card or a split column stays inside it. */
+.slide-inner > .meq {
+  width: 88vw;
+  margin-left: calc(50% - 44vw);
+  margin-right: calc(50% - 44vw);
+}
+.slide .meq .eqno {
+  flex: 0 0 auto;
+  font-family: var(--serif);
+  font-size: clamp(.8rem, 1.3vw, 1rem);
+  color: var(--ink-faint);
+  font-variant-numeric: lining-nums;
+}
+
+/* Shape: math — a heading and one equation, the display counterpart of
+   slide--statement, optionally with a single .aside under it reading off what
+   the equation comes to for the corpus in hand. Nothing beyond that: if a
+   slide needs prose around the equation, it is a bullets or statement slide
+   with a .meq inside it. */
+.slide--math h2 {
+  font-weight: 400;
+  font-size: clamp(1.6rem, 3.4vw, 2.4rem);
+  margin: 0 0 1.4rem;
+  text-wrap: balance;
+}
+/* ---- Shape: split (two columns — code/output, re/regex, etc.) ---- */
+.slide--split .split-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2.2rem;
+  text-align: left;
+  align-items: start;
+}
+.slide--split .split-col .col-label {
+  font-family: var(--mono);
+  font-size: clamp(.7rem, 1vw, .85rem);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  margin: 0 0 .7rem;
+}
+.slide--split .split-col.bad .col-label { color: var(--bad); }
+.slide--split .split-col.good .col-label { color: var(--ok); }
+.slide--split .split-col.bad pre { border-left-color: var(--bad); }
+.slide--split .split-col.good pre { border-left-color: var(--ok); }
+@media (max-width: 900px) {
+  .slide--split .split-grid { grid-template-columns: 1fr; }
+}
+
+/* Modifier: wide — for a slide holding two pieces of material side by side
+   that together need more than the 62rem reading measure, such as a table read
+   beside the corpus it was counted from. The inner column may grow to the full
+   width the slide's 6vw padding leaves, but the content is *not* stretched to
+   it: the columns are sized to what they hold and the pair is centred, so a
+   wide screen adds margin rather than a gulf between the two. Prose slides
+   keep the measure, which is what makes them readable. */
+.slide--wide .slide-inner { max-width: 88vw; }
+.slide--wide .split-grid {
+  grid-template-columns: auto auto;
+  justify-content: center;
+  gap: 3.2rem;
+}
+/* Such a slide carries many rows as well as wide ones, so they are set a
+   little tighter to keep the whole table on one screen. */
+.slide--wide.slide--table th, .slide--wide.slide--table td { padding-top: .55rem; padding-bottom: .55rem; }
+
+/* ---- Shape: table (own larger-type variant — lesson.css's tables are too
+   dense to read from the back of a room) ---- */
+.slide--table table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: clamp(1rem, 1.9vw, 1.4rem);
+  text-align: left;
+}
+.slide--table th, .slide--table td {
+  padding: .8rem 1.4rem .8rem 0;
+  border-bottom: 1px solid var(--rule);
+  vertical-align: top;
+}
+.slide--table th {
+  font-weight: 600;
+  border-bottom: 2px solid var(--ink-soft);
+  color: var(--ink-soft);
+  font-size: .82em;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+  font-family: var(--mono);
+}
+.slide--table td code, .slide--table th code { font-size: 1em; }
+
+/* ---- Quiz / recall reuse (assets/quiz.js) — scoped to fit one viewport ---- */
+.slide .quiz, .slide .recall {
+  text-align: left;
+  max-width: 46rem;
+  width: 100%;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: var(--surface);
+  padding: 1.8rem 2.2rem;
+  margin: 0 auto;
+}
+.slide .recall { border-style: dashed; border-color: var(--ink-faint); }
+.slide .q-num, .slide .recall .label {
+  font-family: var(--mono);
+  font-size: .75rem;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  display: block;
+  margin-bottom: .8rem;
+}
+.slide .q-text { font-size: clamp(1.1rem, 2.2vw, 1.5rem); margin: 0 0 1.2rem; }
+.slide .q-opts { display: flex; flex-direction: column; gap: .6rem; }
+.slide button.opt {
+  font-family: var(--serif);
+  font-size: clamp(1rem, 1.8vw, 1.2rem);
+  text-align: left;
+  padding: .7rem 1rem;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--ink);
+  cursor: pointer;
+  line-height: 1.4;
+}
+.slide button.opt:hover:not(:disabled) { background: var(--accent-soft); border-color: var(--accent); }
+.slide button.opt:disabled { cursor: default; opacity: .55; }
+.slide button.opt.correct { background: var(--ok-bg); border-color: var(--ok); opacity: 1; font-weight: 600; }
+.slide button.opt.wrong { background: var(--bad-bg); border-color: var(--bad); opacity: 1; }
+.slide .q-fb {
+  margin-top: 1.1rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--rule);
+  font-size: clamp(.9rem, 1.6vw, 1.1rem);
+  line-height: 1.5;
+  color: var(--ink-soft);
+  display: none;
+}
+.slide .q-fb.show { display: block; }
+.slide .q-fb strong { color: var(--ink); }
+.slide button.reveal {
+  font-family: var(--mono);
+  font-size: .8rem;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  padding: .55rem 1.1rem;
+  border: 1px solid var(--ink-faint);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+  margin-top: .9rem;
+}
+.slide button.reveal:hover { background: var(--code-bg); }
+.slide .recall .answer {
+  display: none;
+  margin-top: 1.1rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--rule);
+  font-size: clamp(.95rem, 1.7rem, 1.15rem);
+}
+.slide .recall .answer.show { display: block; }
+
+/* ---- SVG diagram furniture (local copies of lesson.css's .fig-* pattern) ---- */
+.slide-fig { margin: 1.6rem auto 0; max-width: 46rem; }
+.slide-fig svg { width: 100%; height: auto; overflow: visible; }
+.fig-word { fill: var(--ink); font-family: var(--serif); font-size: 22px; }
+.fig-arc { stroke: var(--ink-faint); stroke-width: 1.6; fill: none; }
+.fig-arc-a { stroke: var(--accent); }
+.fig-arc-b { stroke: var(--ok); }
+.fig-arc-label { fill: var(--ink-soft); font-family: var(--mono); font-size: 13px; }
+
+/* ---- Chrome: progress bar + counter ---- */
+.deck-progress {
+  position: fixed;
+  top: 0; left: 0;
+  height: 3px;
+  width: var(--progress, 0%);
+  background: var(--accent);
+  z-index: 60;
+  transition: width .15s ease-out;
+}
+.deck-exit {
+  position: fixed;
+  top: .9rem;
+  left: 1.2rem;
+  font-family: var(--mono);
+  font-size: .72rem;
+  letter-spacing: .04em;
+  color: var(--ink-faint);
+  text-decoration: none;
+  z-index: 60;
+  background: var(--bg);
+  padding: .3rem .6rem;
+  border-radius: 3px;
+  border: 1px solid var(--rule);
+}
+.deck-exit:hover { color: var(--accent); border-color: var(--accent); }
+.deck-counter {
+  position: fixed;
+  bottom: 1rem;
+  right: 1.2rem;
+  font-family: var(--mono);
+  font-size: .72rem;
+  letter-spacing: .06em;
+  color: var(--ink-faint);
+  z-index: 60;
+  background: var(--bg);
+  padding: .2rem .5rem;
+  border-radius: 3px;
+}
+
+/* ---- Corner tray: theme toggle ----
+   Built by assets/theme-toggle.js. Identical to lesson.css's copy — a deck
+   must stand alone, so slides.css carries its own. Fix one, fix the other.
+   A deck has no teacher-view button; the tray holds the theme button alone. */
+.page-tools {
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  z-index: 60;                 /* with the rest of the deck chrome */
+  display: flex;
+  gap: .4rem;
+}
+.page-tools button {
+  font-family: var(--mono);
+  font-size: .68rem;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  padding: .5rem .85rem;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-soft);
+  cursor: pointer;
+  box-shadow: 0 1px 4px rgba(0,0,0,.14);
+}
+.page-tools button:hover { border-color: var(--accent); color: var(--accent); }
+.page-tools button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* A deck has no document flow to drop the tray into, so unlike lesson.css's
+   copy it stays fixed on a narrow screen and only shrinks. */
+@media (max-width: 1100px) {
+  .page-tools button { padding: .4rem .6rem; font-size: .62rem; }
+}
+
+/* ---- Overview / jump list (toggled by "o", built by slides.js) ---- */
+.deck-overview {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  backdrop-filter: blur(2px);
+  display: none;
+  overflow-y: auto;
+  padding: 4vh 6vw;
+}
+.deck-overview.show { display: block; }
+.deck-overview ol {
+  list-style: none;
+  margin: 0 auto;
+  padding: 0;
+  max-width: 40rem;
+  counter-reset: ov;
+}
+.deck-overview li {
+  counter-increment: ov;
+  font-size: 1.15rem;
+  padding: .6rem .8rem;
+  border-radius: 4px;
+  cursor: pointer;
+  display: flex;
+  gap: 1rem;
+}
+.deck-overview li::before {
+  content: counter(ov, decimal-leading-zero);
+  font-family: var(--mono);
+  color: var(--ink-faint);
+  font-size: .85rem;
+  padding-top: .15rem;
+}
+.deck-overview li:hover, .deck-overview li.current { background: var(--accent-soft); }
+
+@media (prefers-reduced-motion: reduce) {
+  .deck { scroll-behavior: auto; }
+  * { transition: none !important; animation: none !important; }
+}
+
+@media print {
+  .deck { height: auto; overflow: visible; scroll-snap-type: none; }
+  .slide { height: auto; min-height: 100vh; page-break-after: always; }
+  .deck-progress, .deck-counter, .deck-overview, .deck-exit, .deck-zoom,
+  .page-tools { display: none; }
+  /* Print the slide as authored, whatever it was magnified to on screen. */
+  .slide { overflow: visible; }
+  .slide-inner { transform: none; }
+}
+
+
+/* Set diagram (session 1: how NLP relates to AI). Mirrors the lesson figure;
+   labels are larger here because a slide is read from the back of a room. */
+.fig-set      { stroke: var(--ink-faint); stroke-width: 1.6; }
+.fig-set-ai   { fill: var(--accent); fill-opacity: .12; }
+.fig-set-ml   { fill: var(--accent); fill-opacity: .15; }
+.fig-set-dl   { fill: var(--ok);     fill-opacity: .22; }
+.fig-set-nlp  { fill: var(--warn);   fill-opacity: .20; }
+.fig-set-side { fill: var(--ink-faint); fill-opacity: .14; }
+.fig-setname  { fill: var(--ink); font-size: 19px; text-anchor: middle; }
+.fig-setname-sm { fill: var(--ink-soft); font-size: 16px; text-anchor: middle; }
+
+/* Scatter plot (session 17: documents as points). Mirrors lesson.css's
+   .fig-axis/.fig-pt vocabulary rule for rule; only the type sizes differ,
+   because a slide is read from the back of a room and 12px axis labels are
+   not. Reused by session 19's angle figure. */
+.fig-axis   { stroke: var(--rule); stroke-width: 2; fill: none; }
+.fig-tick   { stroke: var(--rule); stroke-width: 1.4; }
+.fig-label  { fill: var(--ink-faint); font-size: 15px; font-family: var(--mono); }
+.fig-axname { fill: var(--ink-soft); font-size: 17px; font-family: var(--mono); }
+.fig-pt     { fill: var(--accent); }
+.fig-pt-b   { fill: var(--ok); }
+.fig-ptname { fill: var(--ink); font-size: 17px; }
+.fig-group  { fill: none; stroke-dasharray: 4 3; stroke-width: 1.8; opacity: .55; }
+.fig-group-a { stroke: var(--accent); }
+.fig-group-b { stroke: var(--ok); }
+
+/* Vector arrows (session 19: cosine as an angle). Local copies of lesson.css's
+   .fig-vec/.fig-head/.fig-gap. .fig-arc is already defined above, for session
+   1's figure, and is reused here for the angle arc. */
+.fig-vec    { stroke: var(--accent); stroke-width: 2.5; fill: none; }
+.fig-vec-b  { stroke: var(--ok); stroke-width: 2.5; fill: none; }
+.fig-vec-d  { stroke: var(--ok); stroke-width: 2.5; fill: none; stroke-dasharray: 5 4; }
+.fig-head   { fill: var(--accent); }
+.fig-head-b { fill: var(--ok); }
+.fig-gap    { stroke: var(--ink-faint); stroke-width: 1.4; fill: none; stroke-dasharray: 2 3; }
+
+/* Network diagrams (session 20 onward: neurons, layers, loss curves). Local
+   copies of lesson.css's .fig-node/.fig-edge/.fig-glyph vocabulary, at slide
+   sizes. .fig-edge-w carries its weight as an inline opacity, as in the
+   lessons — the class only supplies colour and width. */
+.fig-node   { fill: var(--surface); stroke: var(--accent); stroke-width: 2.5; }
+.fig-node-q { fill: var(--surface); stroke: var(--ink-faint); stroke-width: 2; }
+.fig-edge   { stroke: var(--ink-faint); stroke-width: 2; fill: none; }
+.fig-edge-h { fill: var(--ink-faint); stroke: none; }
+.fig-edge-w { stroke: var(--accent); stroke-width: 3; fill: none; stroke-linecap: round; }
+.fig-split  { stroke: var(--accent); stroke-width: 1.6; fill: none; opacity: .5; }
+.fig-glyph  { fill: var(--ink); font-size: 21px; font-family: var(--mono); }
+.fig-curve  { stroke: var(--accent); stroke-width: 2.5; fill: none; }
+
+/* Gates and operators sitting on a line (session 25's LSTM, session 26's GRU).
+   Local copies of lesson.css's .fig-gate pair, at slide type sizes. */
+.fig-gate    { fill: var(--bg); stroke: var(--ink-faint); stroke-width: 1.8; }
+.fig-gate-t  { fill: var(--ink); font-size: 17px; text-anchor: middle; }
+
+/* A shaded region marking blocked or unreachable values (session 26's dial,
+   and the masked future in 29 and 31). Local copy of lesson.css's .fig-mask. */
+.fig-mask    { fill: var(--ink-faint); fill-opacity: .16; stroke: none; }
+
+/* Matrix cells shaded by a weight (session 29's attention matrix onward).
+   Local copies of lesson.css's pair: .fig-cell carries no stroke of its own,
+   because the grid is a separate layer of .fig-cellg rectangles drawn over the
+   shading, so a cell whose weight is zero still shows its outline. Opacity is
+   set inline per cell, as in the lessons. */
+.fig-cell    { fill: var(--accent); stroke: none; }
+.fig-cellg   { fill: none; stroke: var(--rule); stroke-width: 1.2; }
+
+</style>
+<script>/* Apply the saved theme before first paint; see assets/theme-toggle.js. */
+try{var t=localStorage.getItem("nlp-theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
+</head>
+<body>
+
+<div class="deck-progress"></div>
+<a class="deck-exit" href="../lessons/0001-what-is-nlp-and-your-first-tool.html">&larr; Lesson</a>
+<div class="deck-counter"></div>
+
+<div class="deck">
+
+  <section class="slide slide--title" data-title="Title">
+    <div class="slide-inner">
+      <p class="slide-eyebrow">MSIS · AME 5003 · Unit I · Session 01</p>
+      <h1>What NLP is, and your first tool</h1>
+      <p class="subtitle">Why language is hard for computers — and how to pull facts out of
+      text with a pattern.</p>
+    </div>
+  </section>
+
+  <section class="slide slide--bullets" data-title="What natural language processing is">
+    <div class="slide-inner">
+      <h2>What natural language processing is</h2>
+      <ul>
+        <li>Your phone predicted the next word as you typed</li>
+        <li>Your email put a message in the spam folder</li>
+        <li>A search engine found a page without your exact words</li>
+        <li>Something translated a sentence for you</li>
+        <li>A chatbot gave you a sensible answer</li>
+      </ul>
+      <p class="aside">By the end of this course, you will have built versions of most of
+      these.</p>
+    </div>
+  </section>
+
+  <section class="slide slide--bullets" data-title="What is NLP?">
+    <div class="slide-inner">
+      <h2>What is NLP?</h2>
+      <ul>
+        <li>NLP stands for <strong class="term">Natural Language Processing</strong></li>
+        <li>It means teaching computers to work with human language — the words people
+        speak and write</li>
+        <li>Not just English. Any language.</li>
+      </ul>
+      <p class="aside">Every example on the last slide was NLP.</p>
+    </div>
+  </section>
+
+  <section class="slide slide--bullets" data-title="AI, ML, deep learning">
+    <div class="slide-inner">
+      <h2>Terms you will encounter</h2>
+      <ul>
+        <li><strong class="term">AI</strong> — the big goal: make a computer do something that used to
+        need a person</li>
+        <li><strong class="term">Machine learning</strong> — one way to do that: show the computer
+        examples, instead of writing rules yourself</li>
+        <li><strong class="term">Deep learning</strong> — one kind of machine learning: networks with
+        many layers</li>
+      </ul>
+      <p class="aside">Each one is inside the one before it — like nested circles.</p>
+    </div>
+  </section>
+
+  <section class="slide slide--statement" data-title="Where NLP fits">
+    <div class="slide-inner">
+      <p class="lede">Where NLP fits</p>
+      <p>NLP is not one more item on that list. NLP is a <strong>problem</strong>:
+      language.</p>
+      <footer>People have solved it three ways — rules, then machine learning, then deep
+      learning. This course follows that order, one unit at a time.</footer>
+    </div>
+  </section>
+  <section class="slide slide--figure" data-title="NLP is not inside machine learning">
+    <div class="slide-inner">
+      <h2>Where NLP sits</h2>
+      <svg viewBox="0 0 620 420" role="img" aria-labelledby="stitle sdesc">
+    <title id="stitle">How NLP overlaps artificial intelligence, machine learning and deep
+    learning</title>
+    <desc id="sdesc">Three nested circles on the right: artificial intelligence contains machine
+    learning, which contains deep learning. A large NLP circle on the left overlaps machine
+    learning and deep learning, but extends well outside artificial intelligence altogether. A
+    smaller linguistic processing circle sits further left, overlapping NLP and lying entirely
+    outside artificial intelligence. A computer vision circle at the lower right also overlaps
+    machine learning and deep learning while extending outside artificial intelligence, showing
+    that NLP is one problem area among several.</desc>
+
+    <circle class="fig-set fig-set-ai" cx="420" cy="190" r="165"></circle>
+    <circle class="fig-set fig-set-ml" cx="430" cy="205" r="120"></circle>
+    <circle class="fig-set fig-set-dl" cx="440" cy="220" r="70"></circle>
+    <circle class="fig-set fig-set-nlp" cx="270" cy="250" r="135"></circle>
+    <circle class="fig-set fig-set-side" cx="132" cy="188" r="72"></circle>
+    <circle class="fig-set fig-set-side" cx="500" cy="320" r="85"></circle>
+
+    <text class="fig-setname" x="420" y="55">Artificial intelligence</text>
+    <text class="fig-setname" x="430" y="112">Machine learning</text>
+    <text class="fig-setname" x="440" y="225">Deep learning</text>
+    <text class="fig-setname" x="200" y="315">NLP</text>
+    <text class="fig-setname-sm" x="118" y="182">Linguistic</text>
+    <text class="fig-setname-sm" x="118" y="199">processing</text>
+    <text class="fig-setname-sm" x="516" y="368">Computer vision</text>
+  </svg>
+      <p class="aside">The part of NLP outside AI is where this course starts. A regular
+      expression is NLP and learns nothing.</p>
+    </div>
+  </section>
+
+
+  <section class="slide slide--statement" data-title="Why language is hard for computers">
+    <div class="slide-inner">
+      <p>Computers are good at deterministic tasks — apps, algorithms, calculations.<br><br>Language is
+      not deterministic.</p>
+    </div>
+  </section>
+
+  <section class="slide slide--statement" data-title="The old man the boat">
+    <div class="slide-inner">
+      <p class="lede">Read this sentence</p>
+      <p>&ldquo;The old man the boat.&rdquo;</p>
+    </div>
+  </section>
+
+  <section class="slide slide--bullets" data-title="Man is a verb here">
+    <div class="slide-inner">
+      <h2>The sentence is grammatical</h2>
+      <ul>
+        <li>Here <strong>man</strong> is a verb. It means &ldquo;to work on&rdquo; or
+        &ldquo;to operate&rdquo;</li>
+        <li>So: the old people operate the boat</li>
+        <li>We read &ldquo;old man&rdquo; as one noun phrase, then revise when we
+        reached &ldquo;the boat&rdquo;</li>
+      </ul>
+      <p class="aside">A computer has the same problem — and no instinct to help it.</p>
+    </div>
+  </section>
+
+  <section class="slide slide--statement" data-title="I saw a man on a hill with a telescope">
+    <div class="slide-inner">
+      <p class="lede">Who has the telescope?</p>
+      <p>&ldquo;I saw a man on a hill with a telescope.&rdquo;</p>
+      <div class="slide-fig">
+        <svg viewBox="0 0 620 220" role="img" aria-label="Diagram showing two possible attachments of the phrase 'with a telescope' — to 'man' or to 'saw' — creating ambiguity about who holds the telescope.">
+          <text x="230" y="18" class="fig-arc-label fig-arc-a-label" fill="var(--accent)" text-anchor="middle">I saw … with a telescope</text>
+          <path class="fig-arc fig-arc-a" d="M 60,90 Q 240,40 420,90" />
+
+          <text x="10"  y="130" class="fig-word">I</text>
+          <text x="45"  y="130" class="fig-word">saw</text>
+          <text x="115" y="130" class="fig-word">a</text>
+          <text x="150" y="130" class="fig-word">man</text>
+          <text x="215" y="130" class="fig-word">on</text>
+          <text x="255" y="130" class="fig-word">a</text>
+          <text x="290" y="130" class="fig-word">hill</text>
+          <text x="355" y="130" class="fig-word">with</text>
+          <text x="415" y="130" class="fig-word">a</text>
+          <text x="450" y="130" class="fig-word">telescope</text>
+
+          <path class="fig-arc fig-arc-b" d="M 160,145 Q 300,195 420,145" />
+          <text x="270" y="215" class="fig-arc-label" fill="var(--ok)" text-anchor="middle">man … with a telescope</text>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide slide--statement" data-title="Language is ambiguous">
+    <div class="slide-inner">
+      <p>Language is <strong class="term">ambiguous</strong>.<br><br>Almost every technique in this
+      course is a way of dealing with it.</p>
+    </div>
+  </section>
+
+  <section class="slide slide--table" data-title="Where this course goes">
+    <div class="slide-inner">
+      <h2>Where this course goes</h2>
+      <table>
+        <tr><th>Unit</th><th>Question</th><th>What you build</th></tr>
+        <tr><td>1</td><td>How do we turn messy text into clean pieces, and find things
+        in it?</td><td>A working search engine</td></tr>
+        <tr><td>2</td><td>How do we turn words into numbers, so maths can work on
+        them?</td><td>A sentiment classifier, and word vectors</td></tr>
+        <tr><td>3</td><td>How do we get a machine to understand context and generate
+        language?</td><td>Neural models, up to fine-tuning BERT</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <section class="slide slide--title" data-title="Regular expressions">
+    <div class="slide-inner">
+      <p class="slide-eyebrow">We start at the bottom</p>
+      <h1>Your first tool: regular expressions</h1>
+      <p class="subtitle">Before any of the more sophisticated methods, we need a way to extract facts from
+      raw text.</p>
+    </div>
+  </section>
+
+  <section class="slide slide--bullets" data-title="Information extraction">
+    <div class="slide-inner">
+      <h2>A regex is a small language for describing shape</h2>
+      <ul>
+        <li>A <strong class="term">regular expression</strong> is a pattern, and the computer finds every
+        match</li>
+        <li>The oldest tool in NLP — still one of the most used</li>
+        <li>Pulling structured facts out of unstructured text is called
+        <strong class="term">information extraction</strong></li>
+      </ul>
+      <p class="aside">For dates, phone numbers and ID numbers, this is often the complete
+      answer. No machine learning needed.</p>
+    </div>
+  </section>
+
+  <section class="slide slide--code" data-title="regex, not re">
+    <div class="slide-inner">
+      <h2>In this course we use <code>regex</code>, not <code>re</code></h2>
+      <pre><code>pip install regex</code></pre>
+      <p class="aside">Same functions and same patterns as <code>re</code>.
+      Python's built-in <code>re</code> does not handle Indian scripts correctly. We
+      see why in a minute.</p>
+    </div>
+  </section>
+
+  <section class="slide slide--table" data-title="Basic patterns">
+    <div class="slide-inner">
+      <h2>Basic patterns</h2>
+      <table>
+        <tr><th>Pattern</th><th>Means</th></tr>
+        <tr><td><code>[Cc]at</code></td><td>any one character in the brackets</td></tr>
+        <tr><td><code>[0-9]</code></td><td>any digit — a range</td></tr>
+        <tr><td><code>[^0-9]</code></td><td><code>^</code> inside brackets means
+        <em>not</em></td></tr>
+        <tr><td><code>.</code></td><td>any character at all</td></tr>
+        <tr><td><code>\d</code> · <code>\w</code> · <code>\s</code></td><td>digit ·
+        word char · whitespace</td></tr>
+        <tr><td><code>a*</code> · <code>a+</code> · <code>a?</code></td><td>zero+ ·
+        one+ · optional</td></tr>
+        <tr><td><code>a{2,4}</code></td><td>between two and four</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <section class="slide slide--code" data-title="An example">
+    <div class="slide-inner">
+      <h2>An example</h2>
+      <pre><code>"Call +91 98765 43210 before 15/03/2026
+or email admin@manipal.edu"</code></pre>
+      <p class="aside">Three facts hiding in one line of text.</p>
+    </div>
+  </section>
+
+  <section class="slide slide--split" data-title="Three patterns, three facts">
+    <div class="slide-inner">
+      <h2>Three patterns, three facts</h2>
+      <div class="split-grid">
+        <div class="split-col">
+          <p class="col-label">Pattern</p>
+          <pre><code>date   \d{2}/\d{2}/\d{4}
+phone  \+91 \d{5} \d{5}
+email  [\w.]+@[\w.]+</code></pre>
+        </div>
+        <div class="split-col">
+          <p class="col-label">Match</p>
+          <pre><code>15/03/2026
++91 98765 43210
+admin@manipal.edu</code></pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide slide--statement" data-title="Escaping">
+    <div class="slide-inner">
+      <p class="lede">The most common regex bug</p>
+      <p><code>+</code> means &ldquo;one or more&rdquo;. To match a literal plus sign,
+      write <code>\+</code>.</p>
+      <p class="lede" style="margin-top:1.6rem">This is called <strong class="term">escaping</strong>.
+      Everybody forgets it at least once.</p>
+    </div>
+  </section>
+
+  <section class="slide slide--split" data-title="re vs regex on Kannada">
+    <div class="slide-inner">
+      <h2><code>re.findall(r"\w+", …)</code> on Kannada</h2>
+      <pre><code>text = "ಕನ್ನಡ ಭಾಷೆ"   # "Kannada language" — two words</code></pre>
+      <div class="split-grid">
+        <div class="split-col bad">
+          <p class="col-label">re — wrong</p>
+          <pre><code>['ಕನ', 'ನಡ', 'ಭ', 'ಷ']
+# four "words"</code></pre>
+        </div>
+        <div class="split-col good">
+          <p class="col-label">regex — right</p>
+          <pre><code>['ಕನ್ನಡ', 'ಭಾಷೆ']
+# two words</code></pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide slide--table" data-title="The virama is a mark, not a letter">
+    <div class="slide-inner">
+      <h2>Inside &ldquo;ಕನ್ನಡ&rdquo; — five characters, one special</h2>
+      <table>
+        <tr><th>Char</th><th>Codepoint</th><th>Role</th></tr>
+        <tr><td>ಕ</td><td>U+0C95</td><td>letter</td></tr>
+        <tr><td>ನ</td><td>U+0CA8</td><td>letter</td></tr>
+        <tr><td>್</td><td>U+0CCD</td><td><strong>combining mark — the virama</strong></td></tr>
+        <tr><td>ನ</td><td>U+0CA8</td><td>letter</td></tr>
+        <tr><td>ಡ</td><td>U+0CA1</td><td>letter</td></tr>
+      </table>
+      <p class="aside"><code>re</code>'s <code>\w</code> accepts letters and digits but
+      rejects combining marks — so it ends the word at the virama.</p>
+    </div>
+  </section>
+
+  <section class="slide slide--statement warn" data-title="Why this matters for the rest of the course">
+    <div class="slide-inner">
+      <p class="lede">Why this matters for the rest of the course</p>
+      <p>In Unit II we count words to build bag of words and TF-IDF.<br><br>If the
+      word counts are doubled before we start, every number after that is wrong — and
+      <strong>nothing crashes to tell you.</strong></p>
+    </div>
+  </section>
+
+  <section class="slide slide--recall" data-title="Exercise: PIN and roll number">
+    <div class="slide-inner">
+      <h2>Exercise</h2>
+      <div class="recall">
+        <span class="label">Write a pattern</span>
+        <p>A PIN code: exactly six digits.</p>
+        <p>A roll number like <code>MSIS2026001</code>: four letters, then seven digits.</p>
+        <button class="reveal">Show answer</button>
+        <div class="answer">
+          <p>PIN code: <code>\d{6}</code></p>
+          <p>Roll number: <code>[A-Z]{4}\d{7}</code></p>
+          <p><code>\w{4}\d{7}</code> is not tight enough — <code>\w</code> also accepts
+          digits and underscore.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide slide--quiz" data-title="Quiz: [^aeiou]">
+    <div class="slide-inner">
+      <div class="quiz" data-answer="1">
+        <span class="q-num">Question 1 of 2</span>
+        <p class="q-text">What does <code>[^aeiou]</code> match?</p>
+        <div class="q-opts">
+          <button class="opt">A vowel found at the very start of the line</button>
+          <button class="opt">Any single character that is not a vowel</button>
+          <button class="opt">Any vowel repeated one or more times</button>
+          <button class="opt">The literal characters caret and vowels</button>
+        </div>
+        <div class="q-fb">
+          <p>Correct: <strong>any single character that is not a vowel</strong>.</p>
+          <p><code>^</code> inside brackets means <em>not</em>. Outside brackets it means
+          <em>start of line</em>. Same symbol, two jobs.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide slide--quiz" data-title="Quiz: colou?r">
+    <div class="slide-inner">
+      <div class="quiz" data-answer="3">
+        <span class="q-num">Question 2 of 2</span>
+        <p class="q-text">Which pattern matches both <code>colour</code> and
+        <code>color</code>?</p>
+        <div class="q-opts">
+          <button class="opt">The pattern <code>colo*r</code></button>
+          <button class="opt">The pattern <code>colo+r</code></button>
+          <button class="opt">The pattern <code>colo.r</code></button>
+          <button class="opt">The pattern <code>colou?r</code></button>
+        </div>
+        <div class="q-fb">
+          <p>Correct: <code>colou?r</code>.</p>
+          <p><code>?</code> applies to the character right before it — <code>u</code> —
+          making it optional. A quantifier attaches to the <em>one thing</em> just
+          before it.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide slide--statement" data-title="Summary">
+    <div class="slide-inner">
+      <p class="lede">Summary</p>
+      <p>Language is ambiguous, and a computer has no intuition for resolving it.<br><br>But when
+      the thing we want has a fixed <strong>shape</strong> — a date, a phone number, an
+      identifier — a regular expression will find it, and a trained model is unlikely to do
+      better.</p>
+      <footer>Next: capturing groups, alternatives, and the greedy matching trap.</footer>
+    </div>
+  </section>
+
+  <section class="slide slide--refs" data-title="References">
+    <div class="slide-inner">
+      <h2>Reading</h2>
+      <ul class="ref-list">
+        <li>
+          <p class="ref-title">Jurafsky &amp; Martin — <em>Speech and Language
+          Processing</em>, chapter 2, §2.6</p>
+          <p class="ref-note">Read §2.6 only this week — the chapter covers other topics
+          that come later in the course.</p>
+          <a class="ref-link" href="https://web.stanford.edu/~jurafsky/slp3/2.pdf"
+          target="_blank" rel="noopener">web.stanford.edu/~jurafsky/slp3/2.pdf</a>
+        </li>
+      </ul>
+      <a class="deck-onward" href="0002-regex-groups-and-the-greedy-trap.html">Next deck &mdash;
+      session 2: Capturing, choosing, and the greedy trap &rarr;</a>
+    </div>
+  </section>
+
+</div>
+
+<script>
+/* Reusable interactive components for NLP lessons.
+ * Zero dependencies. Progressive enhancement: markup is readable without JS,
+ * and prints correctly (answers force-revealed in print CSS).
+ *
+ * USAGE — quiz:
+ *   <div class="quiz" data-answer="1">
+ *     <span class="q-num">Check 1</span>
+ *     <p class="q-text">Question?</p>
+ *     <div class="q-opts">
+ *       <button class="opt">Option A</button>
+ *       <button class="opt">Option B</button>
+ *     </div>
+ *     <div class="q-fb"><p>Explanation shown after answering.</p></div>
+ *   </div>
+ *   data-answer is the 0-indexed correct option.
+ *
+ * USAGE — recall prompt:
+ *   <div class="recall">
+ *     <span class="label">Recall first</span>
+ *     <p>Prompt the learner to retrieve from memory.</p>
+ *     <button class="reveal">Show answer</button>
+ *     <div class="answer"><p>The answer.</p></div>
+ *   </div>
+ *
+ * Design note: options must be near-identical in length so formatting leaks no
+ * clue about which is correct. See SKILL.md.
+ */
+
+(function () {
+  "use strict";
+
+  function initQuiz(quiz) {
+    var answer = parseInt(quiz.getAttribute("data-answer"), 10);
+    var opts = Array.prototype.slice.call(quiz.querySelectorAll("button.opt"));
+    var fb = quiz.querySelector(".q-fb");
+
+    opts.forEach(function (btn, i) {
+      btn.addEventListener("click", function () {
+        if (quiz.dataset.done === "true") return;
+        quiz.dataset.done = "true";
+
+        opts.forEach(function (b, j) {
+          b.disabled = true;
+          if (j === answer) b.classList.add("correct");
+        });
+        if (i !== answer) btn.classList.add("wrong");
+
+        if (fb) fb.classList.add("show");
+
+        quiz.dispatchEvent(
+          new CustomEvent("quiz:answered", {
+            bubbles: true,
+            detail: { correct: i === answer, chosen: i }
+          })
+        );
+      });
+    });
+  }
+
+  function initRecall(box) {
+    var btn = box.querySelector("button.reveal");
+    var ans = box.querySelector(".answer");
+    if (!btn || !ans) return;
+    btn.addEventListener("click", function () {
+      ans.classList.add("show");
+      btn.style.display = "none";
+    });
+  }
+
+  function boot() {
+    document.querySelectorAll(".quiz[data-answer]").forEach(initQuiz);
+    document.querySelectorAll(".recall").forEach(initRecall);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot);
+  } else {
+    boot();
+  }
+})();
+
+</script>
+<script>
+/* Slide-deck navigation — MSIS NLP teaching workspace.
+ * Zero dependencies. The deck already works with this script disabled:
+ * CSS scroll-snap (assets/slides.css, .deck/.slide) handles navigation on
+ * its own. This file only adds keyboard/click convenience, a progress bar,
+ * a slide counter, and a jump overview on top of that.
+ *
+ * USAGE — markup contract:
+ *   <div class="deck">
+ *     <div class="deck-progress"></div>
+ *     <div class="deck-counter"></div>
+ *     <section class="slide slide--title" data-title="Short label">…</section>
+ *     …
+ *   </div>
+ * data-title is what shows up in the "o" overview list.
+ *
+ * Reuses assets/quiz.js unchanged for .quiz/.recall slides — this script
+ * never touches that markup, it only guards against stealing its clicks.
+ */
+
+(function () {
+  "use strict";
+
+  var deck = document.querySelector(".deck");
+  if (!deck) return;
+
+  var slides = Array.prototype.slice.call(deck.querySelectorAll(".slide"));
+  var progress = document.querySelector(".deck-progress");
+  var counter = document.querySelector(".deck-counter");
+  var current = 0;
+
+  function updateChrome(index) {
+    // The slide being left goes back to 1x: a deck must never arrive at its
+    // next slide already magnified and panned into a corner.
+    if (index !== current) resetZoom(current);
+    current = index;
+    if (counter) {
+      counter.textContent =
+        String(index + 1).padStart(2, "0") + " / " + String(slides.length).padStart(2, "0");
+    }
+    if (progress) {
+      var pct = slides.length > 1 ? (index / (slides.length - 1)) * 100 : 0;
+      progress.style.setProperty("--progress", pct + "%");
+    }
+    var ovItems = document.querySelectorAll(".deck-overview li");
+    ovItems.forEach(function (li, i) {
+      li.classList.toggle("current", i === index);
+    });
+  }
+
+  // Tracks position for wheel/trackpad/swipe scrolling, which never calls
+  // goTo() — the observer is the only thing that knows the slide changed.
+  // It intentionally does NOT drive keyboard/click navigation (see goTo).
+  var observer = new IntersectionObserver(
+    function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting && entry.intersectionRatio > 0.6) {
+          var idx = slides.indexOf(entry.target);
+          if (idx !== -1) updateChrome(idx);
+        }
+      });
+    },
+    { root: deck, threshold: 0.6 }
+  );
+  slides.forEach(function (s) {
+    observer.observe(s);
+  });
+
+  function goTo(index) {
+    index = Math.max(0, Math.min(slides.length - 1, index));
+    // Explicit "instant" on purpose: with CSS scroll-behavior:smooth on
+    // .deck, a JS-triggered scroll that doesn't override behavior inherits
+    // "smooth" (per the scrollTop/scrollIntoView spec) and animates via
+    // requestAnimationFrame. That animation can stall — e.g. under tab
+    // throttling — leaving navigation stuck. Native wheel/trackpad
+    // scrolling still gets the CSS smooth glide; only JS-driven jumps
+    // (keyboard, click, overview) are forced instant for reliability.
+    slides[index].scrollIntoView({ block: "start", behavior: "instant" });
+    // Updated synchronously here, not left to the IntersectionObserver —
+    // that observer can lag a JS-driven jump by a frame or more, and a
+    // second key/click before it fires would compute next() against a
+    // stale index and look like a dropped input.
+    updateChrome(index);
+    if (history.replaceState) {
+      history.replaceState(null, "", "#" + (index + 1));
+    }
+  }
+
+  function next() {
+    goTo(current + 1);
+  }
+  function prev() {
+    goTo(current - 1);
+  }
+
+  // ---- Overview / jump list ----
+  var overview = document.querySelector(".deck-overview");
+  if (!overview) {
+    overview = document.createElement("div");
+    overview.className = "deck-overview";
+    var ol = document.createElement("ol");
+    slides.forEach(function (s, i) {
+      var li = document.createElement("li");
+      li.textContent = s.dataset.title || "Slide " + (i + 1);
+      li.addEventListener("click", function () {
+        goTo(i);
+        toggleOverview(false);
+      });
+      ol.appendChild(li);
+    });
+    overview.appendChild(ol);
+    document.body.appendChild(overview);
+  }
+
+  function toggleOverview(force) {
+    var show = typeof force === "boolean" ? force : !overview.classList.contains("show");
+    overview.classList.toggle("show", show);
+  }
+
+  // ---- Fullscreen ----
+  function toggleFullscreen() {
+    if (document.fullscreenElement) {
+      document.exitFullscreen();
+    } else {
+      document.documentElement.requestFullscreen().catch(function () {});
+    }
+  }
+
+  // ---- Zoom and pan ----
+  // Chrome's own zoom is the wrong instrument for this deck. Slide type is
+  // sized in vw and clamp(), so Cmd-+ reflows the slide instead of magnifying
+  // it, and whatever overflows cannot be reached: the vertical axis belongs to
+  // scroll-snap, which answers a pan gesture by snapping to the next slide.
+  // So we take the zoom keys ourselves and magnify the current slide with a
+  // transform, about the centre of what is currently on screen. Nothing
+  // reflows, the type stays vector-crisp at any factor, and panning is a
+  // transform too, so it never touches the scroll container.
+  //
+  //   Cmd/Ctrl + =   zoom in, from the centre
+  //   Cmd/Ctrl + -   zoom out
+  //   Cmd/Ctrl + 0   back to 1x  (Escape does this too)
+  //   trackpad pinch / Ctrl-wheel   zoom about the pointer
+  //   drag, two-finger scroll, or the arrow keys   pan, while zoomed
+  //
+  // Zoom belongs to the slide being shown and is dropped when the deck moves
+  // on, so the next slide is never inherited half-magnified.
+  var ZOOM_MIN = 1;
+  var ZOOM_MAX = 6;
+  var ZOOM_STEP = 1.25;
+  var PAN_KEY_FRACTION = 0.15; // of the viewport, per arrow press
+  var zoom = 1;
+  var panX = 0;
+  var panY = 0;
+
+  var readout = document.querySelector(".deck-zoom");
+  if (!readout) {
+    readout = document.createElement("div");
+    readout.className = "deck-zoom";
+    document.body.appendChild(readout);
+  }
+  var resetLabel =
+    /Mac|iPhone|iPad/.test(navigator.platform || "") ? "⌘0" : "Ctrl+0";
+
+  function innerOf(index) {
+    return slides[index] ? slides[index].querySelector(".slide-inner") : null;
+  }
+
+  // The pan limit is whatever the magnified box overhangs the slide by. At a
+  // factor where the content still fits, the limit is zero and the slide
+  // simply cannot be dragged off centre.
+  function clampPan() {
+    var slide = slides[current];
+    var inner = innerOf(current);
+    if (!slide || !inner) {
+      panX = panY = 0;
+      return;
+    }
+    var w = Math.max(inner.offsetWidth, inner.scrollWidth);
+    var h = Math.max(inner.offsetHeight, inner.scrollHeight);
+    var maxX = Math.max(0, (w * zoom - slide.clientWidth) / 2);
+    var maxY = Math.max(0, (h * zoom - slide.clientHeight) / 2);
+    panX = Math.min(maxX, Math.max(-maxX, panX));
+    panY = Math.min(maxY, Math.max(-maxY, panY));
+  }
+
+  function applyZoom() {
+    var inner = innerOf(current);
+    if (inner) {
+      inner.style.setProperty("--zoom", zoom);
+      inner.style.setProperty("--pan-x", panX + "px");
+      inner.style.setProperty("--pan-y", panY + "px");
+    }
+    var on = zoom > 1.001;
+    deck.classList.toggle("is-zoomed", on);
+    readout.classList.toggle("show", on);
+    if (on) {
+      readout.innerHTML =
+        Math.round(zoom * 100) + "%" +
+        ' <span class="zoom-hint">drag to pan · ' + resetLabel + " reset</span>";
+    }
+  }
+
+  // focusX/focusY are viewport coordinates to hold still — the pointer, for a
+  // pinch. Without them the centre of the current view is held instead, which
+  // is what the keyboard shortcuts want: the slide grows around what the room
+  // is already looking at rather than running off towards a corner.
+  function setZoom(next, focusX, focusY) {
+    // Snap back to exactly 1x rather than leaving a slide at 1.02 after a
+    // few steps down: a hair of scale is invisible, but it would keep the
+    // deck in its panning mode, where the wheel no longer changes slide.
+    if (next < 1.02) next = 1;
+    next = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, next));
+    var slide = slides[current];
+    if (typeof focusX === "number" && slide) {
+      var rect = slide.getBoundingClientRect();
+      var cx = rect.left + rect.width / 2;
+      var cy = rect.top + rect.height / 2;
+      panX = focusX - cx - ((focusX - cx - panX) / zoom) * next;
+      panY = focusY - cy - ((focusY - cy - panY) / zoom) * next;
+    } else {
+      panX = (panX / zoom) * next;
+      panY = (panY / zoom) * next;
+    }
+    zoom = next;
+    if (zoom <= ZOOM_MIN) panX = panY = 0;
+    clampPan();
+    applyZoom();
+  }
+
+  // Clears the slide at `index`, which is not necessarily the current one:
+  // navigation resets the slide being left.
+  function resetZoom(index) {
+    var inner = innerOf(typeof index === "number" ? index : current);
+    zoom = 1;
+    panX = panY = 0;
+    if (inner) {
+      inner.style.removeProperty("--zoom");
+      inner.style.removeProperty("--pan-x");
+      inner.style.removeProperty("--pan-y");
+    }
+    deck.classList.remove("is-zoomed", "is-panning");
+    readout.classList.remove("show");
+  }
+
+  function panBy(dx, dy) {
+    panX += dx;
+    panY += dy;
+    clampPan();
+    applyZoom();
+  }
+
+  // Wheel deltas are pixels in Chrome but lines or pages elsewhere; everything
+  // below works in pixels.
+  function normaliseDelta(d, mode) {
+    if (mode === 1) return d * 16;
+    if (mode === 2) return d * 400;
+    return d;
+  }
+
+  // Ctrl-wheel is what Chrome reports a trackpad pinch as, and it is
+  // cancellable, unlike the browser's own pinch on a touchscreen. A plain
+  // wheel while zoomed pans, so two-finger scrolling reaches the corners of a
+  // magnified slide instead of snapping to the next one.
+  deck.addEventListener(
+    "wheel",
+    function (e) {
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault();
+        // A pinch arrives as a stream of small deltas, a mouse wheel as one
+        // notch of 100 or more. Capping the per-event delta keeps a single
+        // notch to about a quarter, so neither gesture overshoots.
+        var d = Math.max(-25, Math.min(25, normaliseDelta(e.deltaY, e.deltaMode)));
+        setZoom(zoom * Math.exp(-d * 0.01), e.clientX, e.clientY);
+      } else if (zoom > 1.001) {
+        e.preventDefault();
+        panBy(
+          -normaliseDelta(e.deltaX, e.deltaMode),
+          -normaliseDelta(e.deltaY, e.deltaMode)
+        );
+      }
+    },
+    { passive: false }
+  );
+
+  // Drag to pan. Pointer capture keeps the gesture alive when the hand leaves
+  // the window, which at a high factor happens constantly.
+  var panning = false;
+  var lastX = 0;
+  var lastY = 0;
+
+  deck.addEventListener("pointerdown", function (e) {
+    if (zoom <= 1.001) return;
+    if (e.target.closest("button, a, .quiz, .recall")) return;
+    panning = true;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    deck.classList.add("is-panning");
+    if (deck.setPointerCapture) deck.setPointerCapture(e.pointerId);
+  });
+
+  deck.addEventListener("pointermove", function (e) {
+    if (!panning) return;
+    e.preventDefault();
+    panBy(e.clientX - lastX, e.clientY - lastY);
+    lastX = e.clientX;
+    lastY = e.clientY;
+  });
+
+  function endPan(e) {
+    if (!panning) return;
+    panning = false;
+    deck.classList.remove("is-panning");
+    if (deck.releasePointerCapture && e.pointerId !== undefined) {
+      try { deck.releasePointerCapture(e.pointerId); } catch (err) {}
+    }
+  }
+  deck.addEventListener("pointerup", endPan);
+  deck.addEventListener("pointercancel", endPan);
+
+  // A magnified slide is measured against the viewport, so a resize or a
+  // rotation can leave the pan outside its limit.
+  window.addEventListener("resize", function () {
+    if (zoom > 1.001) {
+      clampPan();
+      applyZoom();
+    }
+  });
+
+  // ---- Keyboard ----
+  document.addEventListener("keydown", function (e) {
+    if (overview.classList.contains("show") && e.key !== "o" && e.key !== "Escape") {
+      return;
+    }
+    // Chrome delivers Cmd/Ctrl + =, - and 0 to the page and honours
+    // preventDefault on them, so the deck can zoom itself rather than letting
+    // the browser reflow the slide. Any other modified key is a browser
+    // shortcut (Cmd-F, Cmd-R) and must not double as deck navigation.
+    if ((e.metaKey || e.ctrlKey) && !e.altKey) {
+      if (e.key === "=" || e.key === "+" || e.code === "NumpadAdd") {
+        e.preventDefault();
+        setZoom(zoom * ZOOM_STEP);
+      } else if (e.key === "-" || e.key === "_" || e.code === "NumpadSubtract") {
+        e.preventDefault();
+        setZoom(zoom / ZOOM_STEP);
+      } else if (e.key === "0" || e.code === "Numpad0") {
+        e.preventDefault();
+        resetZoom();
+      }
+      return;
+    }
+    // While zoomed the arrows pan the slide instead of leaving it. Space and
+    // the page keys still advance, so the deck is never trapped at 3x.
+    if (zoom > 1.001) {
+      var step = slides[current] ? slides[current].clientHeight * PAN_KEY_FRACTION : 80;
+      switch (e.key) {
+        case "ArrowRight":
+          e.preventDefault();
+          panBy(-step, 0);
+          return;
+        case "ArrowLeft":
+          e.preventDefault();
+          panBy(step, 0);
+          return;
+        case "ArrowDown":
+          e.preventDefault();
+          panBy(0, -step);
+          return;
+        case "ArrowUp":
+          e.preventDefault();
+          panBy(0, step);
+          return;
+        case "-":
+        case "_":
+          e.preventDefault();
+          setZoom(zoom / ZOOM_STEP);
+          return;
+        case "Escape":
+          e.preventDefault();
+          resetZoom();
+          return;
+      }
+    }
+    switch (e.key) {
+      case "ArrowRight":
+      case "ArrowDown":
+      case " ":
+      case "PageDown":
+        e.preventDefault();
+        next();
+        break;
+      case "ArrowLeft":
+      case "ArrowUp":
+      case "PageUp":
+        e.preventDefault();
+        prev();
+        break;
+      case "Home":
+        e.preventDefault();
+        goTo(0);
+        break;
+      case "End":
+        e.preventDefault();
+        goTo(slides.length - 1);
+        break;
+      // The same three actions without a modifier. Chrome hands the page
+      // Cmd/Ctrl + = - 0 and honours preventDefault on them, but a bare key
+      // cannot be reserved by any browser, so these are the path that is
+      // certain to work — including on a lectern keyboard whose modifiers the
+      // room's display software has claimed.
+      case "+":
+      case "=":
+        e.preventDefault();
+        setZoom(zoom * ZOOM_STEP);
+        break;
+      case "-":
+      case "_":
+        e.preventDefault();
+        setZoom(zoom / ZOOM_STEP);
+        break;
+      case "0":
+        e.preventDefault();
+        resetZoom();
+        break;
+      case "f":
+        toggleFullscreen();
+        break;
+      case "o":
+        toggleOverview();
+        break;
+      case "Escape":
+        toggleOverview(false);
+        break;
+    }
+  });
+
+  // ---- Click-to-advance ----
+  // Guarded so it never steals clicks meant for quiz options, the recall
+  // reveal button, or links — and so it never steals a text selection. A
+  // press that travels more than a few pixels is a drag, and a release that
+  // leaves text selected is a selection; neither is a request for the next
+  // slide.
+  var pressX = 0;
+  var pressY = 0;
+  var DRAG_SLOP = 5;
+
+  deck.addEventListener("pointerdown", function (e) {
+    pressX = e.clientX;
+    pressY = e.clientY;
+  });
+
+  deck.addEventListener("click", function (e) {
+    if (e.target.closest("button, a, .quiz, .recall")) return;
+    // A magnified slide advances on a click like any other; the drag test
+    // below is what separates a tap from a pan, so pointing at the slide and
+    // dragging it around never counts as a request for the next one.
+    if (Math.abs(e.clientX - pressX) > DRAG_SLOP ||
+        Math.abs(e.clientY - pressY) > DRAG_SLOP) return;
+    var sel = window.getSelection();
+    if (sel && !sel.isCollapsed && sel.toString().trim() !== "") return;
+    next();
+  });
+
+  // ---- Fitting wide equations ----
+  // A display equation is set in vw, so on a wide screen it is projected large
+  // and on a narrow one it still overflows: the chain rule written out is
+  // simply wider than the slide can hold at that size. CSS gives .meq
+  // overflow-x: auto, which is the right fallback with this script disabled
+  // but a poor result in a room, where nobody can scroll the projection
+  // sideways. So an equation that does not fit is stepped down in size until
+  // it does, to a floor past which it would be unreadable from the back and
+  // scrolling is the lesser evil. Only shrinking happens here; an equation
+  // that already fits keeps the size the stylesheet gave it.
+  var MIN_FIT = 0.55;
+
+  function fitEquations() {
+    var eqs = deck.querySelectorAll(".meq");
+    for (var i = 0; i < eqs.length; i++) {
+      var eq = eqs[i];
+      eq.style.fontSize = "";
+      var avail = eq.clientWidth;
+      var needed = eq.scrollWidth;
+      if (!avail || needed <= avail + 1) continue;
+      var base = parseFloat(window.getComputedStyle(eq).fontSize);
+      // 0.98 leaves a hair of slack: the ratio is measured on a box whose
+      // glyph advances do not scale perfectly linearly with the font size.
+      var scale = Math.max((avail / needed) * 0.98, MIN_FIT);
+      eq.style.fontSize = (base * scale).toFixed(2) + "px";
+    }
+  }
+
+  fitEquations();
+  // Web fonts and MathML metrics can land after this script runs, which
+  // changes every measurement above.
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitEquations);
+
+  var fitTimer = null;
+  window.addEventListener("resize", function () {
+    window.clearTimeout(fitTimer);
+    fitTimer = window.setTimeout(fitEquations, 120);
+  });
+
+  // ---- Initial position from location.hash ----
+  // Deferred a frame: this script runs while the browser parses the end of
+  // <body>, before it has necessarily committed layout for a 22-slide-tall
+  // deck. Calling goTo() synchronously here can compute against a stale
+  // (pre-layout) box and land on the wrong offset.
+  var hash = parseInt(location.hash.replace("#", ""), 10);
+  if (!isNaN(hash) && hash >= 1 && hash <= slides.length) {
+    requestAnimationFrame(function () {
+      goTo(hash - 1);
+    });
+  } else {
+    updateChrome(0);
+  }
+})();
+
+</script>
+<script>
+/* Light / dark / follow-OS theme toggle.
+ *
+ * Three states, cycled by one button:
+ *
+ *   auto   no data-theme attribute; the page follows the reader's OS setting
+ *          through the @media (prefers-color-scheme: dark) block
+ *   light  :root[data-theme="light"] — an explicit choice, which beats the OS
+ *   dark   :root[data-theme="dark"]
+ *
+ * The choice is remembered per browser in localStorage. Both stylesheets
+ * already define all three tiers of tokens; this file only sets the attribute.
+ *
+ * A page that wants no flash of the wrong palette on load must also carry the
+ * one-line inline script in its <head> — see any lesson. This file runs too
+ * late to prevent that flash on its own, which is why the two exist.
+ */
+
+(function () {
+  "use strict";
+
+  var KEY = "nlp-theme";
+  var ORDER = ["auto", "light", "dark"];
+  var LABEL = { auto: "Theme: auto", light: "Theme: light", dark: "Theme: dark" };
+
+  // Shared corner tray. view-toggle.js creates the same element if it runs
+  // first; whichever script gets there first wins and the other reuses it.
+  function tray() {
+    var el = document.querySelector(".page-tools");
+    if (!el) {
+      el = document.createElement("div");
+      el.className = "page-tools";
+      document.body.appendChild(el);
+    }
+    return el;
+  }
+
+  function apply(theme, btn) {
+    if (theme === "auto") {
+      document.documentElement.removeAttribute("data-theme");
+    } else {
+      document.documentElement.setAttribute("data-theme", theme);
+    }
+    if (btn) {
+      btn.textContent = LABEL[theme];
+      var next = ORDER[(ORDER.indexOf(theme) + 1) % ORDER.length];
+      btn.setAttribute("aria-label", LABEL[theme] + ". Switch to " + next + ".");
+    }
+    try { localStorage.setItem(KEY, theme); } catch (e) { /* private mode */ }
+  }
+
+  function boot() {
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "theme-toggle";
+
+    var saved;
+    try { saved = localStorage.getItem(KEY); } catch (e) { saved = null; }
+    var theme = ORDER.indexOf(saved) === -1 ? "auto" : saved;
+
+    btn.addEventListener("click", function () {
+      theme = ORDER[(ORDER.indexOf(theme) + 1) % ORDER.length];
+      apply(theme, btn);
+    });
+
+    tray().appendChild(btn);
+    apply(theme, btn);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot);
+  } else {
+    boot();
+  }
+})();
+
+</script>
+</body>
+</html>

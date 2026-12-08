@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quick Sort Interactive Slide Visualizer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <style>
+    :root {
+      --bg-canvas: #090d16;
+      --bg-surface: #111827;
+      --bg-card: #1a2234;
+      --bg-card-hover: #222d46;
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --border-subtle: #29354d;
+      
+      --color-default: #3b82f6;
+      --color-pivot: #f59e0b;
+      --color-comparing: #06b6d4;
+      --color-swapping: #f43f5e;
+      --color-sorted: #10b981;
+      --color-inactive: #334155;
+      --color-range: rgba(59, 130, 246, 0.08);
+      --color-range-border: rgba(59, 130, 246, 0.25);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    /* 16:9 Presentation Canvas Container */
+    .slide-wrapper {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      max-width: 1280px;
+      max-height: 720px;
+      aspect-ratio: 16 / 9;
+      background: radial-gradient(circle at 50% 0%, #172554 0%, var(--bg-surface) 60%, var(--bg-canvas) 100%);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+      display: flex;
+      flex-direction: column;
+      padding: 24px 32px;
+      user-select: none;
+    }
+
+    /* Top Presentation Bar */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .badge {
+      background: rgba(59, 130, 246, 0.15);
+      color: #60a5fa;
+      border: 1px solid rgba(59, 130, 246, 0.3);
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      border-radius: 6px;
+    }
+
+    .title {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    .legend {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      background: rgba(17, 24, 39, 0.6);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border-subtle);
+      padding: 6px 14px;
+      border-radius: 9999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+    }
+
+    /* Status & Step Banner */
+    .status-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 12px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    }
+
+    .status-message-wrapper {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex: 1;
+    }
+
+    .step-pill {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      font-weight: 600;
+      color: #38bdf8;
+      background: rgba(56, 189, 248, 0.1);
+      padding: 3px 8px;
+      border-radius: 4px;
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      white-space: nowrap;
+    }
+
+    .status-text {
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--text-primary);
+      line-height: 1.4;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .metrics-summary {
+      display: flex;
+      gap: 16px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: var(--text-muted);
+      border-left: 1px solid var(--border-subtle);
+      padding-left: 16px;
+    }
+
+    .metric-value {
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    /* Visualizer Chart Stage */
+    .stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      background: rgba(10, 15, 26, 0.7);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 16px 24px 10px 24px;
+      overflow: hidden;
+    }
+
+    /* Active Partition Sub-Array Bracket indicator */
+    .range-highlight {
+      position: absolute;
+      top: 10px;
+      bottom: 50px;
+      background: var(--color-range);
+      border: 1px dashed var(--color-range-border);
+      border-radius: 8px;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 1;
+    }
+
+    .range-label {
+      position: absolute;
+      top: 6px;
+      left: 10px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #60a5fa;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Bars Container */
+    .bars-container {
+      flex: 1;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 16px;
+      z-index: 2;
+      padding-bottom: 8px;
+    }
+
+    .bar-column {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 48px;
+      height: 100%;
+      justify-content: flex-end;
+      position: relative;
+    }
+
+    .pointer-tag {
+      position: absolute;
+      top: -30px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      animation: bounce 0.6s infinite alternate ease-in-out;
+      white-space: nowrap;
+      z-index: 10;
+    }
+
+    @keyframes bounce {
+      from { transform: translateY(0); }
+      to { transform: translateY(-4px); }
+    }
+
+    .pointer-tag.i {
+      background: #818cf8;
+      color: #0f172a;
+    }
+
+    .pointer-tag.j {
+      background: #38bdf8;
+      color: #0f172a;
+    }
+
+    .pointer-tag.pivot {
+      background: var(--color-pivot);
+      color: #0f172a;
+    }
+
+    .bar-value {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 6px;
+      transition: transform 0.2s ease;
+    }
+
+    .bar-rect {
+      width: 100%;
+      border-radius: 6px 6px 2px 2px;
+      transition: height 0.25s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+      background: var(--color-default);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+    }
+
+    .bar-index {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 8px;
+    }
+
+    /* Bar State Modifications */
+    .bar-column.is-pivot .bar-rect {
+      background: var(--color-pivot) !important;
+      box-shadow: 0 0 16px rgba(245, 158, 11, 0.45);
+    }
+
+    .bar-column.is-comparing .bar-rect {
+      background: var(--color-comparing) !important;
+      box-shadow: 0 0 14px rgba(6, 182, 212, 0.5);
+      transform: scaleY(1.03);
+    }
+
+    .bar-column.is-swapping .bar-rect {
+      background: var(--color-swapping) !important;
+      box-shadow: 0 0 16px rgba(244, 63, 94, 0.6);
+      transform: translateY(-8px);
+    }
+
+    .bar-column.is-sorted .bar-rect {
+      background: var(--color-sorted) !important;
+      box-shadow: 0 0 10px rgba(16, 185, 129, 0.3);
+    }
+
+    .bar-column.is-inactive .bar-rect {
+      background: var(--color-inactive) !important;
+      opacity: 0.45;
+    }
+
+    /* Presentation Controls Footer */
+    .controls-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 16px;
+      gap: 16px;
+    }
+
+    .playback-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      padding: 9px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn:hover {
+      background: var(--bg-card-hover);
+      border-color: #3b4c6e;
+      transform: translateY(-1px);
+    }
+
+    .btn:active {
+      transform: translateY(0);
+    }
+
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-primary {
+      background: #2563eb;
+      border-color: #3b82f6;
+      color: #ffffff;
+      padding: 9px 20px;
+    }
+
+    .btn-primary:hover {
+      background: #1d4ed8;
+      border-color: #60a5fa;
+    }
+
+    /* Scrubber & Slider */
+    .timeline-group {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      max-width: 320px;
+      background: var(--bg-card);
+      padding: 6px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .slider-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    input[type="range"] {
+      flex: 1;
+      -webkit-appearance: none;
+      appearance: none;
+      height: 4px;
+      border-radius: 2px;
+      background: #334155;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #38bdf8;
+      cursor: pointer;
+      transition: transform 0.1s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.2);
+    }
+
+    /* Preset & Tooling Group */
+    .preset-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    select {
+      background: var(--bg-card);
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      outline: none;
+      cursor: pointer;
+    }
+
+    /* Slide Presenter Keyboard Shortcut Hint */
+    .shortcut-hint {
+      position: absolute;
+      bottom: 8px;
+      right: 32px;
+      font-size: 11px;
+      color: var(--text-muted);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    kbd {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 3px;
+      padding: 1px 4px;
+      font-size: 10px;
+      color: #94a3b8;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="slide-wrapper" id="slideStage">
+    <!-- Header -->
+    <header class="header">
+      <div class="brand">
+        <span class="badge">Algorithm Walkthrough</span>
+        <h1 class="title">Quick Sort (Lomuto Partition)</h1>
+      </div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background: var(--color-pivot);"></div> Pivot</div>
+        <div class="legend-item"><div class="legend-dot" style="background: var(--color-comparing);"></div> Comparing</div>
+        <div class="legend-item"><div class="legend-dot" style="background: var(--color-swapping);"></div> Swapping</div>
+        <div class="legend-item"><div class="legend-dot" style="background: var(--color-sorted);"></div> Sorted</div>
+      </div>
+    </header>
+
+    <!-- Presenter Status / Caption Box -->
+    <div class="status-panel">
+      <div class="status-message-wrapper">
+        <span class="step-pill" id="stepPill">Step 0 / 0</span>
+        <span class="status-text" id="statusText">Ready to start visualization.</span>
+      </div>
+      <div class="metrics-summary">
+        <div>Comparisons: <span class="metric-value" id="compCount">0</span></div>
+        <div>Swaps: <span class="metric-value" id="swapCount">0</span></div>
+      </div>
+    </div>
+
+    <!-- Interactive Visualizer Stage -->
+    <main class="stage" id="stageContainer">
+      <div class="range-highlight" id="rangeHighlight" style="display: none;">
+        <span class="range-label" id="rangeLabel">Sub-array</span>
+      </div>
+      <div class="bars-container" id="barsContainer">
+        <!-- Rendered dynamically -->
+      </div>
+    </main>
+
+    <!-- Controls Toolbar -->
+    <footer class="controls-footer">
+      <div class="playback-group">
+        <button class="btn btn-primary" id="btnPlayPause" title="Play or Pause (Space)">
+          <i class="fa-solid fa-play"></i> <span id="playText">Play</span>
+        </button>
+        <button class="btn" id="btnStepBack" title="Step Back (Left Arrow)">
+          <i class="fa-solid fa-backward-step"></i>
+        </button>
+        <button class="btn" id="btnStepForward" title="Step Forward (Right Arrow)">
+          <i class="fa-solid fa-forward-step"></i>
+        </button>
+        <button class="btn" id="btnReset" title="Reset to Step 0 (R)">
+          <i class="fa-solid fa-rotate-left"></i> Reset
+        </button>
+      </div>
+
+      <div class="timeline-group">
+        <span class="slider-label">Speed</span>
+        <input type="range" id="speedSlider" min="150" max="1500" value="650" step="50">
+        <span class="slider-label" id="speedLabel">650ms</span>
+      </div>
+
+      <div class="preset-group">
+        <select id="presetSelect" title="Select Input Array Preset">
+          <option value="default">Preset: Standard (7 items)</option>
+          <option value="nearlySorted">Preset: Nearly Sorted</option>
+          <option value="reversed">Preset: Reversed Order</option>
+          <option value="random">Preset: Random 9 items</option>
+          <option value="duplicates">Preset: With Duplicates</option>
+        </select>
+        <button class="btn" id="btnFullscreen" title="Toggle Fullscreen">
+          <i class="fa-solid fa-expand"></i>
+        </button>
+      </div>
+    </footer>
+
+    <div class="shortcut-hint">
+      Shortcuts: <kbd>Space</kbd> Play/Pause &bull; <kbd>&larr;</kbd> <kbd>&rarr;</kbd> Step &bull; <kbd>R</kbd> Reset
+    </div>
+  </div>
+
+  <script>
+    // Presets
+    const PRESETS = {
+      default: [38, 27, 43, 3, 9, 82, 10],
+      nearlySorted: [12, 18, 25, 40, 32, 55, 68, 79],
+      reversed: [80, 65, 50, 42, 30, 21, 11],
+      random: [45, 14, 78, 29, 62, 18, 91, 33, 52],
+      duplicates: [25, 50, 25, 75, 50, 10, 25]
+    };
+
+    let originalArray = [...PRESETS.default];
+    let steps = [];
+    let currentStepIndex = 0;
+    let isPlaying = false;
+    let playTimer = null;
+    let animationSpeed = 650;
+
+    // DOM Elements
+    const barsContainer = document.getElementById('barsContainer');
+    const rangeHighlight = document.getElementById('rangeHighlight');
+    const rangeLabel = document.getElementById('rangeLabel');
+    const stepPill = document.getElementById('stepPill');
+    const statusText = document.getElementById('statusText');
+    const compCountEl = document.getElementById('compCount');
+    const swapCountEl = document.getElementById('swapCount');
+    const btnPlayPause = document.getElementById('btnPlayPause');
+    const playText = document.getElementById('playText');
+    const btnStepForward = document.getElementById('btnStepForward');
+    const btnStepBack = document.getElementById('btnStepBack');
+    const btnReset = document.getElementById('btnReset');
+    const speedSlider = document.getElementById('speedSlider');
+    const speedLabel = document.getElementById('speedLabel');
+    const presetSelect = document.getElementById('presetSelect');
+    const btnFullscreen = document.getElementById('btnFullscreen');
+    const slideStage = document.getElementById('slideStage');
+
+    // Build the step sequence for Lomuto Quick Sort
+    function precomputeQuickSortSteps(initArr) {
+      const recordedSteps = [];
+      const arr = [...initArr];
+      const sortedIndices = new Set();
+      let totalComparisons = 0;
+      let totalSwaps = 0;
+
+      function snapshot(desc, meta = {}) {
+        recordedSteps.push({
+          array: [...arr],
+          sortedIndices: new Set(sortedIndices),
+          description: desc,
+          low: meta.low ?? null,
+          high: meta.high ?? null,
+          pivotIdx: meta.pivotIdx ?? null,
+          i: meta.i ?? null,
+          j: meta.j ?? null,
+          comparing: meta.comparing ? [...meta.comparing] : null,
+          swapping: meta.swapping ? [...meta.swapping] : null,
+          comparisons: totalComparisons,
+          swaps: totalSwaps
+        });
+      }
+
+      snapshot("Initial array loaded. Click 'Play' or 'Step Forward' to begin partition.", {});
+
+      function quickSort(low, high) {
+        if (low > high) return;
+        if (low === high) {
+          sortedIndices.add(low);
+          snapshot(`Sub-array of 1 element: [${arr[low]}] at index ${low} is already in its final position.`, {
+            low, high, pivotIdx: low
+          });
+          return;
+        }
+
+        const pivotIndex = partition(low, high);
+        sortedIndices.add(pivotIndex);
+        snapshot(`Pivot ${arr[pivotIndex]} is permanently fixed at sorted index ${pivotIndex}.`, {
+          low, high, pivotIdx: pivotIndex
+        });
+
+        quickSort(low, pivotIndex - 1);
+        quickSort(pivotIndex + 1, high);
+      }
+
+      function partition(low, high) {
+        const pivotVal = arr[high];
+        snapshot(`Selected rightmost element ${pivotVal} at index ${high} as pivot for range [${low}..${high}].`, {
+          low, high, pivotIdx: high
+        });
+
+        let i = low - 1;
+        for (let j = low; j < high; j++) {
+          totalComparisons++;
+          snapshot(`Comparing arr[${j}] (${arr[j]}) with pivot (${pivotVal}).`, {
+            low, high, pivotIdx: high, i: i >= low ? i : null, j, comparing: [j, high]
+          });
+
+          if (arr[j] <= pivotVal) {
+            i++;
+            if (i !== j) {
+              totalSwaps++;
+              snapshot(`arr[${j}] (${arr[j]}) <= pivot (${pivotVal}). Swapping with boundary arr[${i}] (${arr[i]}).`, {
+                low, high, pivotIdx: high, i, j, swapping: [i, j]
+              });
+              const temp = arr[i];
+              arr[i] = arr[j];
+              arr[j] = temp;
+              snapshot(`Swapped elements at index ${i} and ${j}. Boundary i advanced to index ${i}.`, {
+                low, high, pivotIdx: high, i, j
+              });
+            } else {
+              snapshot(`arr[${j}] (${arr[j]}) <= pivot. Pointer i advances to index ${i} without swap.`, {
+                low, high, pivotIdx: high, i, j
+              });
+            }
+          } else {
+            snapshot(`arr[${j}] (${arr[j]}) > pivot (${pivotVal}). Leaves element in greater partition.`, {
+              low, high, pivotIdx: high, i: i >= low ? i : null, j
+            });
+          }
+        }
+
+        // Swap pivot into i + 1
+        totalSwaps++;
+        snapshot(`Swapping pivot ${pivotVal} (index ${high}) into its final resting position at index ${i + 1}.`, {
+          low, high, pivotIdx: high, i: i + 1, swapping: [i + 1, high]
+        });
+
+        const temp = arr[i + 1];
+        arr[i + 1] = arr[high];
+        arr[high] = temp;
+
+        return i + 1;
+      }
+
+      quickSort(0, arr.length - 1);
+
+      for (let k = 0; k < arr.length; k++) sortedIndices.add(k);
+      snapshot("Quick Sort complete! Entire array is strictly ordered.", {});
+
+      return recordedSteps;
+    }
+
+    // Render current step
+    function renderStep(index) {
+      if (index < 0 || index >= steps.length) return;
+      const step = steps[index];
+
+      // Update counters & status
+      stepPill.textContent = `Step ${index} / ${steps.length - 1}`;
+      statusText.textContent = step.description;
+      compCountEl.textContent = step.comparisons;
+      swapCountEl.textContent = step.swaps;
+
+      // Find max value to normalize bar heights
+      const maxVal = Math.max(...originalArray, 80);
+      barsContainer.innerHTML = '';
+
+      // Render Bar Columns
+      step.array.forEach((val, idx) => {
+        const col = document.createElement('div');
+        col.className = 'bar-column';
+        col.dataset.index = idx;
+
+        const isPivot = step.pivotIdx === idx;
+        const isComp = step.comparing && step.comparing.includes(idx);
+        const isSwap = step.swapping && step.swapping.includes(idx);
+        const isSorted = step.sortedIndices.has(idx);
+        const isInRange = step.low !== null && step.high !== null && idx >= step.low && idx <= step.high;
+
+        if (isPivot) col.classList.add('is-pivot');
+        if (isComp) col.classList.add('is-comparing');
+        if (isSwap) col.classList.add('is-swapping');
+        if (isSorted) col.classList.add('is-sorted');
+        if (!isInRange && !isSorted && step.low !== null) col.classList.add('is-inactive');
+
+        // Pointer Tags
+        const tags = [];
+        if (isPivot) tags.push('<span class="pointer-tag pivot"><i class="fa-solid fa-thumbtack"></i> Pivot</span>');
+        if (step.i === idx) tags.push('<span class="pointer-tag i">i</span>');
+        if (step.j === idx && step.i !== idx) tags.push('<span class="pointer-tag j">j</span>');
+        if (step.j === idx && step.i === idx) tags.push('<span class="pointer-tag j">i, j</span>');
+
+        if (tags.length > 0) {
+          col.innerHTML += tags[0]; // Display primary pointer tag
+        }
+
+        // Value text
+        const valLabel = document.createElement('span');
+        valLabel.className = 'bar-value';
+        valLabel.textContent = val;
+        col.appendChild(valLabel);
+
+        // Rectangular Bar
+        const barRect = document.createElement('div');
+        barRect.className = 'bar-rect';
+        const heightPercent = Math.max(12, (val / maxVal) * 82);
+        barRect.style.height = `${heightPercent}%`;
+        col.appendChild(barRect);
+
+        // Index label
+        const idxLabel = document.createElement('span');
+        idxLabel.className = 'bar-index';
+        idxLabel.textContent = `[${idx}]`;
+        col.appendChild(idxLabel);
+
+        barsContainer.appendChild(col);
+      });
+
+      // Update Range Bracket
+      if (step.low !== null && step.high !== null && step.low < step.high) {
+        requestAnimationFrame(() => {
+          const colLow = barsContainer.children[step.low];
+          const colHigh = barsContainer.children[step.high];
+          if (colLow && colHigh) {
+            const containerRect = barsContainer.getBoundingClientRect();
+            const lowRect = colLow.getBoundingClientRect();
+            const highRect = colHigh.getBoundingClientRect();
+
+            rangeHighlight.style.display = 'block';
+            rangeHighlight.style.left = `${lowRect.left - containerRect.left - 8}px`;
+            rangeHighlight.style.width = `${highRect.right - lowRect.left + 16}px`;
+            rangeLabel.textContent = `Partition [${step.low}..${step.high}]`;
+          }
+        });
+      } else {
+        rangeHighlight.style.display = 'none';
+      }
+
+      // Update button states
+      btnStepBack.disabled = index === 0;
+      btnStepForward.disabled = index === steps.length - 1;
+      if (index === steps.length - 1 && isPlaying) {
+        pause();
+      }
+    }
+
+    // Playback control
+    function play() {
+      if (currentStepIndex >= steps.length - 1) {
+        currentStepIndex = 0;
+      }
+      isPlaying = true;
+      playText.textContent = 'Pause';
+      btnPlayPause.querySelector('i').className = 'fa-solid fa-pause';
+      btnPlayPause.style.background = '#dc2626';
+      btnPlayPause.style.borderColor = '#ef4444';
+
+      runPlayLoop();
+    }
+
+    function pause() {
+      isPlaying = false;
+      playText.textContent = 'Play';
+      btnPlayPause.querySelector('i').className = 'fa-solid fa-play';
+      btnPlayPause.style.background = '#2563eb';
+      btnPlayPause.style.borderColor = '#3b82f6';
+      clearTimeout(playTimer);
+    }
+
+    function togglePlay() {
+      if (isPlaying) pause();
+      else play();
+    }
+
+    function runPlayLoop() {
+      if (!isPlaying) return;
+      if (currentStepIndex < steps.length - 1) {
+        currentStepIndex++;
+        renderStep(currentStepIndex);
+        playTimer = setTimeout(runPlayLoop, animationSpeed);
+      } else {
+        pause();
+      }
+    }
+
+    function stepForward() {
+      pause();
+      if (currentStepIndex < steps.length - 1) {
+        currentStepIndex++;
+        renderStep(currentStepIndex);
+      }
+    }
+
+    function stepBackward() {
+      pause();
+      if (currentStepIndex > 0) {
+        currentStepIndex--;
+        renderStep(currentStepIndex);
+      }
+    }
+
+    function reset() {
+      pause();
+      currentStepIndex = 0;
+      renderStep(0);
+    }
+
+    function loadPreset(key) {
+      pause();
+      originalArray = [...PRESETS[key]];
+      steps = precomputeQuickSortSteps(originalArray);
+      currentStepIndex = 0;
+      renderStep(0);
+    }
+
+    // Event Listeners
+    btnPlayPause.addEventListener('click', togglePlay);
+    btnStepForward.addEventListener('click', stepForward);
+    btnStepBack.addEventListener('click', stepBackward);
+    btnReset.addEventListener('click', reset);
+
+    speedSlider.addEventListener('input', (e) => {
+      // Invert value so right is faster
+      const raw = parseInt(e.target.value, 10);
+      animationSpeed = 1650 - raw;
+      speedLabel.textContent = `${animationSpeed}ms`;
+    });
+
+    presetSelect.addEventListener('change', (e) => {
+      loadPreset(e.target.value);
+    });
+
+    btnFullscreen.addEventListener('click', () => {
+      if (!document.fullscreenElement) {
+        slideStage.requestFullscreen().catch(err => {
+          alert(`Error attempting fullscreen: ${err.message}`);
+        });
+      } else {
+        document.exitFullscreen();
+      }
+    });
+
+    // Keyboard Shortcuts for Presenter Mode
+    window.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        togglePlay();
+      } else if (e.code === 'ArrowRight') {
+        e.preventDefault();
+        stepForward();
+      } else if (e.code === 'ArrowLeft') {
+        e.preventDefault();
+        stepBackward();
+      } else if (e.key === 'r' || e.key === 'R') {
+        e.preventDefault();
+        reset();
+      }
+    });
+
+    // Initialize
+    window.addEventListener('resize', () => {
+      renderStep(currentStepIndex);
+    });
+
+    loadPreset('default');
+  </script>
+</body>
+</html>
